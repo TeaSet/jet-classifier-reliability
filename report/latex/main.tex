@@ -173,7 +173,7 @@ On this simulated W-versus-quark/gluon benchmark, gradient-boosted trees provide
 These results do not identify a universally superior model. They show why nominal performance and behaviour under a specified shift should be reported separately. A natural next step would be to use physically motivated, correlated feature perturbations and to repeat the comparison across independent training samples.
 
 \section*{Data and code availability}
-The data are available through OpenML dataset 42468. The analysis uses sampling and split seed 42, and perturbation seeds 42--46. Numerical outputs are saved as \texttt{test\_baseline\_results.csv}, \texttt{test\_noise\_robustness.csv} and \texttt{validation\_prior\_shift.csv}. The analysis is stored in a Google Colab notebook. A public code repository and frozen package versions have not yet been completed; no public repository link is claimed here.
+The data are publicly available through OpenML dataset 42468. Analysis code, a cleaned notebook, archived results, figures, and the LaTeX source of this report are available at \url{https://github.com/TeaSet/jet-classifier-reliability}. The original source code is released under the MIT License; the dataset is not redistributed. The sampling and split seed is 42, and perturbation seeds are 42--46. Python dependencies are specified as compatible version ranges rather than a lockfile from the original Colab environment. GitHub Actions runs offline unit tests; an independent end-to-end rerun against the OpenML data has not yet been verified.
 
 \begin{thebibliography}{9}\small
 \bibitem{openml} OpenML. \emph{hls4ml\_lhc\_jets\_hlf}, dataset 42468. \url{https://www.openml.org/d/42468}.
