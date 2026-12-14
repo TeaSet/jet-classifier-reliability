@@ -114,4 +114,4 @@ The class-prior analysis uses statistical reweighting rather than newly generate
 - Duarte et al., *Fast inference of deep neural networks in FPGAs for particle physics*, JINST 13 (2018) P07027. [DOI](https://doi.org/10.1088/1748-0221/13/07/P07027)
 - [Scikit-learn documentation](https://scikit-learn.org/stable/)
 
-The dataset is not redistributed in this repository. No software licence has been assigned.
+The dataset is not redistributed in this repository and remains subject to its original terms. The original source code is available under the [MIT License](LICENSE).
