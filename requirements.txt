@@ -1,0 +1,6 @@
+# Python 3.10+; versions are compatible ranges, not the original Colab lockfile.
+numpy>=1.24,<3
+pandas>=2.0,<3
+scikit-learn>=1.4,<2
+matplotlib>=3.8,<4
+jupyterlab>=4,<5

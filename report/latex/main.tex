@@ -1,0 +1,184 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\usepackage[a4paper,margin=20mm,top=21mm,bottom=20mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array,graphicx,float,caption}
+\usepackage{xcolor,enumitem,titlesec,fancyhdr,hyperref}
+\definecolor{ink}{RGB}{30,43,59}
+\definecolor{subink}{RGB}{81,91,103}
+\definecolor{rulegray}{RGB}{185,195,205}
+\hypersetup{
+  colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+  pdftitle={Reliability of Machine Learning Classifiers under Distribution Shift in Particle Physics},
+  pdfauthor={Ivan Bankov},
+  pdfsubject={Independent undergraduate research report, University of Vienna, December 2026}
+}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{9pt}{3pt}
+\titlespacing*{\subsection}{0pt}{7pt}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.6pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.12}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\setlist[itemize]{leftmargin=1.5em,itemsep=2pt,topsep=2pt}
+\setlength{\headheight}{13.6pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textcolor{subink}{\footnotesize Ivan Bankov \; | \; Independent research report}}
+\rhead{\textcolor{subink}{\footnotesize December 2026}}
+\cfoot{\textcolor{subink}{\footnotesize \thepage}}
+\renewcommand{\headrulewidth}{0.25pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\begin{document}
+\begin{center}
+{\Large\bfseries\color{ink} Reliability of Machine Learning Classifiers\\[3pt]
+under Distribution Shift in Particle Physics}\par
+\vspace{9pt}
+{\normalsize\bfseries Ivan Bankov}\par
+{\small BSc Mathematical Foundations of Data Science}\par
+{\small University of Vienna, Austria}\par
+\vspace{4pt}
+{\small\color{subink} Independent undergraduate research report \quad | \quad 14 December 2026}\par
+\vspace{8pt}
+{\color{rulegray}\rule{0.95\textwidth}{0.5pt}}
+\end{center}
+\vspace{-7pt}
+
+\begin{abstract}
+I compare two binary jet classifiers under two controlled changes to their evaluation data: added noise in groomed jet mass and changes in the proportion of signal jets. The models are logistic regression and histogram-based gradient-boosted trees. Both were trained on the same 24,000-jet subset of the public hls4ml high-level-feature dataset, with W-boson jets as signal and quark/gluon jets as background. On the untouched test set, boosted trees reached 87.44\% accuracy, compared with 82.94\% for logistic regression. However, at the largest tested mass perturbation, their mean accuracies were 80.83\% and 82.93\%, respectively. A separate class-prior reweighting experiment showed a strong change in precision despite unchanged within-class recall. The results show that, for this dataset and these particular artificial shifts, the model with better clean-data performance is not always the more stable one. The work is a preliminary benchmark study rather than a detector-level uncertainty analysis.
+\end{abstract}
+
+\section{Introduction}
+Particle-jet classification is one application of machine learning in high-energy physics. Properties of simulated or reconstructed jets can help distinguish jets produced by different partons and by the hadronic decays of heavier particles. The public hls4ml benchmark includes high-level jet-substructure features suitable for testing standard classification algorithms \cite{openml,duarte}.
+
+A classifier is usually judged on data drawn from the same distribution as its training examples. That assessment is useful, but it does not say how the model behaves when the measurements or class proportions change. I wanted to examine this difference in a small experiment that could be reproduced and interpreted without a complex detector simulation.
+
+The main question is straightforward: \emph{Does the classifier with better performance on the original data remain better when the input distribution changes?} I tested two types of shift: a controlled perturbation of one measured feature and a change in signal prevalence. Both experiments use fixed, previously trained models.
+
+\section{Data and methods}
+\subsection{Dataset and classification task}
+I used the OpenML dataset \href{https://www.openml.org/d/42468}{42468}, \texttt{hls4ml\_lhc\_jets\_hlf}, which contains 830,000 simulated jets and 16 numerical high-level features \cite{openml}. I selected 12,000 W-boson jets (signal, $y=1$), 6,000 light-quark jets and 6,000 gluon jets (background, $y=0$), using random seed 42. The resulting 24,000-jet sample has equal numbers of signal and background jets by construction; these proportions are not physical production rates.
+
+The sample was divided into stratified training, validation and test subsets in a 60:20:20 ratio: 14,400, 4,800 and 4,800 jets. I used the training split to fit both models, the validation split to compare them and define the shift experiments, and the untouched test split for final evaluation. No missing feature values were found in the downloaded feature matrix.
+
+One particularly informative feature is \texttt{mass\_mmdt}, a groomed jet-mass observable. In the training sample, W jets show a pronounced peak near the W-boson mass scale, while the quark/gluon background has a wider distribution (Figure~\ref{fig:mass}). The distributions still overlap, which motivates combining several features in a classifier.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.61\linewidth]{mass_distribution.png}
+\caption{Groomed jet-mass distributions in the training split. Each density histogram is normalised over the displayed mass range.}
+\label{fig:mass}
+\end{figure}
+
+\subsection{Classifiers and evaluation}
+The first model was logistic regression fitted after \texttt{StandardScaler} preprocessing, using a scikit-learn pipeline. The scaler was fitted only on the training data. Logistic regression used a maximum of 1,000 solver iterations and the library defaults for other unspecified options.
+
+The second model was \texttt{HistGradientBoostingClassifier}, with 150 boosting iterations, learning rate 0.1, at most 15 leaf nodes per tree and early stopping disabled. The random seed was 42 where applicable. Both models used the same observations and a fixed decision threshold of 0.5.
+
+I recorded accuracy, precision, recall and the area under the ROC curve (ROC-AUC), as well as log loss and the Brier score. The last two evaluate the quality of predicted probabilities; neither should be interpreted as a pure measure of calibration \cite{skcalib}.
+
+\subsection{Controlled changes to the evaluation data}
+\textbf{Jet-mass noise.} The first experiment adds Gaussian noise only to \texttt{mass\_mmdt}:
+\begin{equation}
+ m_i^{(s)}=\max\!\left(0,\,m_i+s\,\epsilon_i\right),\qquad
+ \epsilon_i\sim\mathcal{N}(0,\hat\sigma^2_{m,\mathrm{train}}).
+ \label{eq:noise}
+\end{equation}
+The noise scale $\hat\sigma_{m,\mathrm{train}}$ is the standard deviation of training-set jet mass. I used strengths $s=0$, $0.05$, $0.10$, $0.20$ and $0.40$, with five random noise realisations (seeds 42--46) at each strength. For a given seed, I scaled the same base noise across all strengths. Both fitted models remained unchanged. I report mean metrics and the standard deviation over the five draws.
+
+This is a \emph{synthetic stress test}. It is not a calibrated detector-resolution model, and a noise level of 0.1 does not mean that each jet's mass changes by 10\%.
+
+\textbf{Class-prior shift.} The second experiment keeps the validation observations and model predictions fixed, but changes their effective class proportions with importance weights. For a target W-jet prevalence $\pi^*$, a sample receives weight
+\begin{equation}
+ a_i=\begin{cases}
+ \pi^*/\pi_0,& y_i=1,\\
+ (1-\pi^*)/(1-\pi_0),& y_i=0,
+ \end{cases}\qquad \pi_0=0.50.
+\end{equation}
+I tested $\pi^*\in\{0.05,0.10,0.20,0.50,0.80\}$ and recalculated weighted precision and recall. This represents a pure class-prior change under the assumption that the feature distribution within each class does not change; it is not a newly generated collision sample.
+
+\section{Results}
+\subsection{Baseline performance}
+The independent test results are given in Table~\ref{tab:base}. Boosted trees have higher accuracy, precision and ROC-AUC, together with lower log loss and Brier score. Logistic regression retains slightly higher recall at the fixed 0.5 threshold. Both models perform similarly to, or somewhat better than, their validation results. Figure~\ref{fig:roc} shows the earlier validation ROC curves.
+
+\begin{table}[H]\centering\small
+\caption{Performance on the independent test split ($n=4{,}800$); lower values are better for log loss and Brier score.}
+\label{tab:base}
+\begin{tabular}{lrr}\toprule
+Metric & Logistic regression & Boosted trees\\\midrule
+Accuracy & 0.8294 & \textbf{0.8744}\\
+Precision & 0.8360 & \textbf{0.9463}\\
+Recall & \textbf{0.8196} & 0.7938\\
+ROC-AUC & 0.9094 & \textbf{0.9435}\\
+Log loss $\downarrow$ & 0.3764 & \textbf{0.2809}\\
+Brier score $\downarrow$ & 0.1195 & \textbf{0.0888}\\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.47\linewidth]{roc_validation.png}
+\caption{Validation ROC curves. Boosted trees achieve higher area under the curve (approximately 0.93, compared with 0.90).}
+\label{fig:roc}
+\end{figure}
+
+\subsection{Sensitivity to jet-mass noise}
+The main difference between the models appears under jet-mass perturbations. On clean test data, boosted trees achieve 87.44\% accuracy and logistic regression 82.94\%. As noise increases, boosted-tree accuracy declines, whereas logistic-regression accuracy changes very little (Figure~\ref{fig:noise}).
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.70\linewidth]{test_robustness.png}
+\caption{Independent test accuracy against groomed-mass noise strength, averaged over five random draws. Error bars are $\pm1$ standard deviation across the draws; they do not capture training or dataset-selection uncertainty.}
+\label{fig:noise}
+\end{figure}
+
+At $s=0.40$, the mean accuracy of boosted trees falls to 80.83\%, a decrease of 6.60 percentage points. Logistic-regression accuracy is 82.93\%, just 0.013 percentage points below its clean-data value. The boosted-tree ROC-AUC decreases from 0.9435 to 0.9065, while logistic-regression ROC-AUC stays close to 0.909. Boosted-tree log loss rises from 0.2809 to 0.4119; the corresponding change for logistic regression is from 0.3764 to 0.3774.
+
+The accuracy standard deviation at $s=0.40$ is 0.00264 for boosted trees and 0.00156 for logistic regression. These values describe variability between the five noise patterns, not uncertainty over independently trained models or new event samples. The test results are consistent with the direction of the earlier validation experiment.
+
+\subsection{Effect of signal prevalence}
+Changing the effective proportion of W jets has a different effect (Figure~\ref{fig:prior}). At 50\% prevalence, precision is 83.86\% for logistic regression and 94.21\% for boosted trees. At 5\% prevalence, these figures become 21.47\% and 46.15\%. Recall stays at 80.75\% and 77.33\%, respectively, because the relative weights of examples within the signal class remain the same.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.68\linewidth]{prior_shift.png}
+\caption{Precision after class-conditional reweighting of the validation sample. The data and model predictions are unchanged; only the effective W-jet prevalence varies.}
+\label{fig:prior}
+\end{figure}
+
+This behaviour follows from the dependence of positive predictive value on the signal base rate. A fixed false-positive rate can produce a large fraction of incorrect positive predictions when genuine signal jets are uncommon.
+
+\subsection{Probability estimates}
+I also examined the nominal validation probabilities using a reliability diagram with ten approximately equal-count bins (Figure~\ref{fig:calib}). Both classifiers show deviations from the ideal diagonal in some ranges. The boosted-tree model has a lower Brier score on the independent test set (0.0888 versus 0.1195), but the Brier score reflects overall probability prediction quality, not calibration alone \cite{skcalib}.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.46\linewidth]{calibration_validation.png}
+\caption{Validation reliability diagrams. Points below the diagonal have an observed W-jet fraction lower than the mean predicted W probability.}
+\label{fig:calib}
+\end{figure}
+
+A calibration curve was not calculated under the reweighted class-prior scenarios. I therefore do not make a quantitative claim about post-shift calibration error.
+
+\section{Discussion and limitations}
+The clearest result is the change in the relative performance of the two models under the chosen mass perturbation. Boosted trees rank jets more effectively on clean data, but logistic regression is more stable when noise is applied to this one feature. It is tempting to attribute the difference to the trees' use of sharp feature thresholds. That explanation is plausible, but this experiment does not include feature-importance measurements or ablation studies to test it directly.
+
+The scope of the study is narrow in several ways. All jets are simulated, and the Gaussian noise model is not derived from detector calibration. Changing groomed mass alone while holding related substructure features fixed may create combinations that would not arise in a consistent detector simulation. Only two model configurations and one feature perturbation were tested. The five repetitions use the same test observations and trained classifiers, so they do not measure variation caused by retraining or the selection of another data sample. The data were split by jet rather than by a verified grouping of collision events; event-level dependence was not audited.
+
+The prevalence experiment also relies on an explicit assumption: the distributions of features within W and background classes remain fixed. Its precision curves are calculations under importance weighting, not a demonstration of changed rates in real LHC data. These restrictions matter when interpreting the results.
+
+\section{Conclusion}
+On this simulated W-versus-quark/gluon benchmark, gradient-boosted trees provide the stronger baseline classifier. However, logistic regression is much less affected by the artificial groomed-mass noise considered here. The importance-weighting experiment further shows that precision can change sharply when signal prevalence changes, even with fixed classifiers and unchanged recall.
+
+These results do not identify a universally superior model. They show why nominal performance and behaviour under a specified shift should be reported separately. A natural next step would be to use physically motivated, correlated feature perturbations and to repeat the comparison across independent training samples.
+
+\section*{Data and code availability}
+The data are available through OpenML dataset 42468. The analysis uses sampling and split seed 42, and perturbation seeds 42--46. Numerical outputs are saved as \texttt{test\_baseline\_results.csv}, \texttt{test\_noise\_robustness.csv} and \texttt{validation\_prior\_shift.csv}. The analysis is stored in a Google Colab notebook. A public code repository and frozen package versions have not yet been completed; no public repository link is claimed here.
+
+\begin{thebibliography}{9}\small
+\bibitem{openml} OpenML. \emph{hls4ml\_lhc\_jets\_hlf}, dataset 42468. \url{https://www.openml.org/d/42468}.
+\bibitem{duarte} J. Duarte \emph{et al.}, ``Fast inference of deep neural networks in FPGAs for particle physics,'' \emph{Journal of Instrumentation} \textbf{13} (2018), P07027. \url{https://doi.org/10.1088/1748-0221/13/07/P07027}.
+\bibitem{skcalib} scikit-learn developers. ``Probability calibration,'' \emph{scikit-learn User Guide}, accessed 14 December 2026. \url{https://scikit-learn.org/stable/modules/calibration.html}.
+\end{thebibliography}
+
+\end{document}

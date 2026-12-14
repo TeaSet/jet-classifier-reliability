@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite this repository and the original hls4ml jet dataset."
+title: "Reliability of Machine Learning Classifiers under Distribution Shift in Particle Physics"
+type: software
+authors:
+  - family-names: Bankov
+    given-names: Ivan
+version: 1.0.0
+date-released: 2026-12-14
+abstract: "Independent undergraduate benchmark of two jet classifiers under synthetic jet-mass noise and class-prior shifts."
+keywords:
+  - particle physics
+  - machine learning
+  - distribution shift
+  - jet tagging
