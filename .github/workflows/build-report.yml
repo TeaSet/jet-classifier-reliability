@@ -1,0 +1,32 @@
+name: Build research report
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'report/latex/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile LaTeX report
+        uses: xu-cheng/latex-action@v4
+        with:
+          root_file: main.tex
+          working_directory: report/latex
+      - name: Update PDF in repository
+        run: |
+          cp report/latex/main.pdf report/SC001_Research_Report.pdf
+          if ! git diff --quiet -- report/SC001_Research_Report.pdf; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add report/SC001_Research_Report.pdf
+            git commit -m "Rebuild research PDF from LaTeX source"
+            git push origin HEAD:main
+          fi
