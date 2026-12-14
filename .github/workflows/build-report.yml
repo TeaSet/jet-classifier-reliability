@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -20,13 +20,3 @@ jobs:
         with:
           root_file: main.tex
           working_directory: report/latex
-      - name: Update PDF in repository
-        run: |
-          cp report/latex/main.pdf report/SC001_Research_Report.pdf
-          if ! git diff --quiet -- report/SC001_Research_Report.pdf; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add report/SC001_Research_Report.pdf
-            git commit -m "Rebuild research PDF from LaTeX source"
-            git push origin HEAD:main
-          fi
