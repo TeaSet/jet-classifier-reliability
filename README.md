@@ -6,8 +6,6 @@ Independent undergraduate research · December 2026
 
 I investigated how two binary jet classifiers behave when the data used to evaluate them differs from the original training distribution. The task was to distinguish simulated **W-boson jets** from **light-quark and gluon jets** using high-level jet observables. I compared logistic regression with histogram-based gradient-boosted trees under two controlled changes: noise added to groomed jet mass, and changes in W-jet prevalence.
 
-This is a small, reproducible benchmark study, **not** an analysis of actual LHC detector data or a detector-calibrated uncertainty model.
-
 ## Main result
 
 Boosted trees classified the unperturbed test jets more accurately, but they were much more sensitive to the particular mass perturbation used here. Mean test accuracy at the largest noise strength (`0.4 ×` the training-set standard deviation of `mass_mmdt`) was:
